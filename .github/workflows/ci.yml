@@ -20,7 +20,7 @@ jobs:
           node-version: 22
 
       - name: Line diff tests
-        run: node --test test/diff.test.js
+        run: node --test test/*.test.js
 
       - name: Build both flavours (VS Code + Antigravity)
         run: node build.js

@@ -11,7 +11,9 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function rowsHtml(lines, tabSize) {
+const THEME_REMOVED_BG = 'var(--vscode-inlineGitDiff-removedLineBackground, rgba(248,81,73,.1))';
+
+function rowsHtml(lines, tabSize, background) {
   const rows = [];
   for (const l of lines.slice(0, MAX_ROWS)) rows.push(`<div class="l">${escapeHtml(l) || ' '}</div>`);
   if (lines.length > MAX_ROWS) {
@@ -24,7 +26,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--vscode
 body{font-family:var(--vscode-editor-font-family,monospace);font-size:var(--vscode-editor-font-size,14px);font-weight:var(--vscode-editor-font-weight,normal);color:var(--vscode-editor-foreground);}
 .w{display:flex;flex-direction:column;height:100%;}
 .l{flex:1 1 0;min-height:0;display:flex;align-items:center;white-space:pre;overflow:hidden;
-   tab-size:${tabSize};background:var(--vscode-inlineGitDiff-removedLineBackground,rgba(248,81,73,.1));}
+   tab-size:${tabSize};background:${background || THEME_REMOVED_BG};}
 .more{opacity:.7;font-style:italic;padding-left:1em;}
 </style></head><body><div class="w">${rows.join('')}</div></body></html>`;
 }
@@ -46,12 +48,15 @@ class RowRenderer {
     this.state = new Map();
   }
 
-  /** Make the rows of `editor` match `blocks`. Only rebuilds when the blocks actually changed. */
-  sync(editor, blocks, tabSize) {
+  /**
+   * Make the rows of `editor` match `blocks`. Only rebuilds when the blocks or the color actually changed.
+   * @param {string} [background] an explicit CSS color, or empty to use the theme's removed-line color
+   */
+  sync(editor, blocks, tabSize, background) {
     const uri = editor.document.uri.toString();
     const lineCount = editor.document.lineCount;
     const wanted = blocks.map((b) => ({ after: rowsAfter(b, lineCount), lines: b.oldLines }));
-    const sig = JSON.stringify(wanted);
+    const sig = JSON.stringify({ wanted, background: background || '' });
 
     const cur = this.state.get(uri);
     if (cur && cur.sig === sig) return;
@@ -64,7 +69,7 @@ class RowRenderer {
         const inset = vscode.window.createWebviewTextEditorInset(editor, w.after, w.lines.length, {
           enableScripts: false,
         });
-        inset.webview.html = rowsHtml(w.lines, tabSize);
+        inset.webview.html = rowsHtml(w.lines, tabSize, background);
         insets.push(inset);
       } catch (err) {
         this.log(err);

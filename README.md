@@ -5,7 +5,18 @@ Paints the git changes **inside the code** you are editing:
 - new or modified lines get GitHub's green background;
 - deleted lines are drawn as red rows, with their real indentation, exactly where they were.
 
-Default colors: `#2ea04326` / `#f851491a` (dark) and `#e6ffec` / `#ffebe9` (light). They can be changed with:
+## Colors
+
+Default colors: `#2ea04326` / `#f851491a` (dark) and `#e6ffec` / `#ffebe9` (light). Two ways to change them:
+
+In the settings (`inlineGitDiff.addedColor` and `inlineGitDiff.removedColor`), any CSS color is accepted:
+
+```jsonc
+"inlineGitDiff.addedColor": "#0f02",
+"inlineGitDiff.removedColor": "rgba(255,0,0,0.18)"
+```
+
+Or per theme, keeping the values empty in the settings:
 
 ```jsonc
 "workbench.colorCustomizations": {
@@ -34,10 +45,10 @@ in that case.
 
 ```bash
 # Antigravity
-antigravity-ide --install-extension inline-git-diff-antigravity-0.1.0.vsix
+antigravity-ide --install-extension inline-git-diff-antigravity-0.2.0.vsix
 
 # VS Code
-code --install-extension inline-git-diff-0.1.0.vsix
+code --install-extension inline-git-diff-0.2.0.vsix
 ```
 
 ## Settings
@@ -47,6 +58,8 @@ code --install-extension inline-git-diff-0.1.0.vsix
 | `inlineGitDiff.enabled` | `true` | Turn it on / off |
 | `inlineGitDiff.base` | `head` | `head` (last commit), `index` (staged) or `upstream` (everything not pushed yet) |
 | `inlineGitDiff.maxLines` | `20000` | Larger files are skipped |
+| `inlineGitDiff.addedColor` | *(empty)* | Color of the added lines; empty = the theme's `inlineGitDiff.addedLineBackground` |
+| `inlineGitDiff.removedColor` | *(empty)* | Color of the red rows; empty = the theme's `inlineGitDiff.removedLineBackground` |
 
 ## The red rows need a restart (Antigravity build)
 
@@ -70,7 +83,7 @@ Manual command, if you ever need it: `Inline Git Diff: Enable Inline Rows (resta
 ## Development
 
 ```bash
-node --test test/diff.test.js   # line diff, no editor needed
+node --test test/*.test.js   # line diff + color guard, no editor needed
 node build.js                   # both builds -> dist/vscode, dist/antigravity
 node build.js antigravity       # just one of them
 ```

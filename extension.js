@@ -6,6 +6,7 @@ const { baseText } = require('./src/git');
 const { RowRenderer } = require('./src/insets');
 const { argvPathFor, enableProposedApi } = require('./src/argv');
 const variant = require('./src/variant');
+const { cssColor } = require('./src/color');
 
 const DEBOUNCE = 220;
 const BASE_TTL = 1200;
@@ -20,6 +21,8 @@ function cfg() {
     enabled: c.get('enabled', true),
     base: c.get('base', 'head'),
     maxLines: c.get('maxLines', 20000),
+    addedColor: c.get('addedColor', ''),
+    removedColor: c.get('removedColor', ''),
   };
 }
 
@@ -31,14 +34,9 @@ class Controller {
     this.cache = new Map(); // "<uri>|<base>" -> {t, text}
     this.timer = null;
     this.enabled = true;
-    this.added = vscode.window.createTextEditorDecorationType({
-      isWholeLine: true,
-      backgroundColor: new vscode.ThemeColor('inlineGitDiff.addedLineBackground'),
-      overviewRulerColor: new vscode.ThemeColor('inlineGitDiff.addedLineBackground'),
-      overviewRulerLane: vscode.OverviewRulerLane.Left,
-      rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
-    });
-    context.subscriptions.push(this.added);
+    this.added = null;
+    this.addedKey = null;
+    this.useAddedColor('');
     this.wire();
     this.ensureProposedApi();
     this.refreshAll();
@@ -71,6 +69,22 @@ class Controller {
         this.refreshAll();
       })
     );
+  }
+
+  /** The green decoration; `empty` means the theme color, an explicit hex is the user's own choice. */
+  useAddedColor(hex) {
+    const key = cssColor(hex);
+    if (key === this.addedKey) return;
+    this.addedKey = key;
+    if (this.added) this.added.dispose();
+    const background = key || new vscode.ThemeColor('inlineGitDiff.addedLineBackground');
+    this.added = vscode.window.createTextEditorDecorationType({
+      isWholeLine: true,
+      backgroundColor: background,
+      overviewRulerColor: background,
+      overviewRulerLane: vscode.OverviewRulerLane.Left,
+      rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
+    });
   }
 
   ensureProposedApi() {
@@ -106,7 +120,7 @@ class Controller {
   }
 
   clear(editor) {
-    editor.setDecorations(this.added, []);
+    if (this.added) editor.setDecorations(this.added, []);
     this.renderer.clear(editor.document.uri.toString());
   }
 
@@ -128,6 +142,7 @@ class Controller {
   refresh(editor) {
     const doc = editor.document;
     const c = cfg();
+    this.useAddedColor(c.addedColor);
     if (!doc || doc.uri.scheme !== 'file' || !this.enabled || !c.enabled || doc.lineCount > c.maxLines) {
       return this.clear(editor);
     }
@@ -155,7 +170,7 @@ class Controller {
       if (b.oldLines.length) removed.push(b);
     }
     editor.setDecorations(this.added, added);
-    this.renderer.sync(editor, removed, Number(editor.options.tabSize) || 4);
+    this.renderer.sync(editor, removed, Number(editor.options.tabSize) || 4, cssColor(c.removedColor));
   }
 
   toggle() {
@@ -165,6 +180,8 @@ class Controller {
 
   dispose() {
     if (this.timer) clearTimeout(this.timer);
+    if (this.added) this.added.dispose();
+    this.added = null;
     this.renderer.dispose();
   }
 }

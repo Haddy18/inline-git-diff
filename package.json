@@ -2,7 +2,7 @@
   "name": "inline-git-diff",
   "displayName": "Inline Git Diff (GitHub style)",
   "description": "Paints git changes inside the editor: new lines in GitHub green and deleted lines as red rows with their real indentation.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "haddy18",
   "icon": "icon.png",
   "license": "MIT",
@@ -79,6 +79,16 @@
           "type": "number",
           "default": 20000,
           "description": "Files with more lines than this are skipped."
+        },
+        "inlineGitDiff.addedColor": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Color of the added lines: any CSS color, e.g. `#2ea04333`, `#00ff00`, `rgba(0,255,0,0.2)`. Empty = the theme's `inlineGitDiff.addedLineBackground`."
+        },
+        "inlineGitDiff.removedColor": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Color of the removed (red) rows: any CSS color, e.g. `#f8514933`, `#ff0000`, `rgba(255,0,0,0.2)`. Empty = the theme's `inlineGitDiff.removedLineBackground`."
         }
       }
     },
@@ -106,7 +116,7 @@
     ]
   },
   "scripts": {
-    "test": "node --test test/diff.test.js",
+    "test": "node --test test/*.test.js",
     "build": "node build.js",
     "package": "node build.js"
   }
