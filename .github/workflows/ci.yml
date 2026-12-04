@@ -1,0 +1,48 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Line diff tests
+        run: node --test test/diff.test.js
+
+      - name: Build both flavours (VS Code + Antigravity)
+        run: node build.js
+
+      - name: No proposed API in the VS Code build
+        run: |
+          node -e '
+            const m = require("./dist/vscode/package.json");
+            if (m.enabledApiProposals) {
+              console.error("the VS Code build must not declare proposed APIs");
+              process.exit(1);
+            }
+          '
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inline-git-diff-vscode
+          path: dist/vscode/*.vsix
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inline-git-diff-antigravity
+          path: dist/antigravity/*.vsix
+          if-no-files-found: error

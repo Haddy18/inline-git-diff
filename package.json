@@ -1,0 +1,113 @@
+{
+  "name": "inline-git-diff",
+  "displayName": "Inline Git Diff (GitHub style)",
+  "description": "Paints git changes inside the editor: new lines in GitHub green and deleted lines as red rows with their real indentation.",
+  "version": "0.1.0",
+  "publisher": "haddy18",
+  "icon": "icon.png",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Haddy18/inline-git-diff.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Haddy18/inline-git-diff/issues"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "SCM Providers",
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "virtualWorkspaces": false,
+    "untrustedWorkspaces": {
+      "supported": true,
+      "description": "Only reads the base version of the open file with git; it never executes the project."
+    }
+  },
+  "main": "./extension.js",
+  "enabledApiProposals": [
+    "editorInsets"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "inlineGitDiff.enableRows",
+        "title": "Enable Inline Rows (restart required)",
+        "category": "Inline Git Diff"
+      },
+      {
+        "command": "inlineGitDiff.refresh",
+        "title": "Refresh",
+        "category": "Inline Git Diff"
+      },
+      {
+        "command": "inlineGitDiff.toggle",
+        "title": "Enable / Disable",
+        "category": "Inline Git Diff"
+      }
+    ],
+    "configuration": {
+      "title": "Inline Git Diff",
+      "properties": {
+        "inlineGitDiff.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the diff of the open file against the base."
+        },
+        "inlineGitDiff.base": {
+          "type": "string",
+          "enum": [
+            "head",
+            "index",
+            "upstream"
+          ],
+          "enumDescriptions": [
+            "The last commit (uncommitted changes).",
+            "The staged version (unstaged changes).",
+            "The remote tracking branch (everything not pushed yet)."
+          ],
+          "default": "head",
+          "description": "What the open file is compared against."
+        },
+        "inlineGitDiff.maxLines": {
+          "type": "number",
+          "default": 20000,
+          "description": "Files with more lines than this are skipped."
+        }
+      }
+    },
+    "colors": [
+      {
+        "id": "inlineGitDiff.addedLineBackground",
+        "description": "Background of added / changed lines.",
+        "defaults": {
+          "dark": "#2ea04326",
+          "light": "#e6ffec",
+          "highContrast": "#2ea04340",
+          "highContrastLight": "#e6ffec"
+        }
+      },
+      {
+        "id": "inlineGitDiff.removedLineBackground",
+        "description": "Background of the removed rows drawn above a change.",
+        "defaults": {
+          "dark": "#f851491a",
+          "light": "#ffebe9",
+          "highContrast": "#f8514940",
+          "highContrastLight": "#ffebe9"
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "test": "node --test test/diff.test.js",
+    "build": "node build.js",
+    "package": "node build.js"
+  }
+}

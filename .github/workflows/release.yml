@@ -1,0 +1,41 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Line diff tests
+        run: node --test test/diff.test.js
+
+      - name: Build both flavours (VS Code + Antigravity)
+        run: node build.js
+
+      - name: Publish the GitHub release with both vsix files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |-
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          gh release view "$tag" >/dev/null 2>&1 || \
+            gh release create "$tag" --title "$tag" --notes "inline-git-diff $tag"
+          gh release upload "$tag" dist/vscode/*.vsix dist/antigravity/*.vsix --clobber
+
+      # Publishing to the stores is a manual, deliberate step:
+      #   npx vsce publish --packagePath dist/vscode/*.vsix          (needs VSCE_PAT)
+      #   npx vsce publish --packagePath dist/antigravity/*.vsix     (Antigravity build; store approval required)
+      #   npx ovsx publish dist/vscode/*.vsix -p <token>             (needs OVSX_PAT)
+      # Add them here as secrets once the publisher accounts exist.
