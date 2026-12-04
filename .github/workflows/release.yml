@@ -25,6 +25,7 @@ jobs:
         run: node build.js
 
       - name: Publish the GitHub release with both vsix files
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |-
@@ -34,8 +35,27 @@ jobs:
             gh release create "$tag" --title "$tag" --notes "inline-git-diff $tag"
           gh release upload "$tag" dist/vscode/*.vsix dist/antigravity/*.vsix --clobber
 
-      # Publishing to the stores is a manual, deliberate step:
-      #   npx vsce publish --packagePath dist/vscode/*.vsix          (needs VSCE_PAT)
-      #   npx vsce publish --packagePath dist/antigravity/*.vsix     (Antigravity build; store approval required)
-      #   npx ovsx publish dist/vscode/*.vsix -p <token>             (needs OVSX_PAT)
-      # Add them here as secrets once the publisher accounts exist.
+      # The VS Code build goes to both stores. Only the plain build can be
+      # published: the Antigravity one declares the proposed `editorInsets` API,
+      # which the stores reject, so it is shipped as a vsix on the GitHub
+      # release only (see README).
+      - name: Publish to Open VSX
+        if: env.OVSX_PAT != ''
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |-
+          set -euo pipefail
+          npx --yes ovsx@latest publish dist/vscode/*.vsix --skip-duplicate -p "$OVSX_PAT"
+
+      - name: Publish to the Visual Studio Marketplace
+        if: env.VSCE_PAT != ''
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |-
+          set -euo pipefail
+          npx --yes @vscode/vsce@latest publish --packagePath dist/vscode/*.vsix --skip-duplicate -p "$VSCE_PAT"
+
+      # A bump goes to the stores with a tag:
+      #   npm version patch -m "v%s" && git push --follow-tags
+      # Each store is skipped when its secret is missing or the version is
+      # already there (`--skip-duplicate`), so re-running is safe.
