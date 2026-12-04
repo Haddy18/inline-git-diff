@@ -11,6 +11,9 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
     steps:
       - uses: actions/checkout@v4
 
@@ -47,15 +50,18 @@ jobs:
           set -euo pipefail
           npx --yes ovsx@latest publish dist/vscode/*.vsix --skip-duplicate -p "$OVSX_PAT"
 
+      # Trusted Publishing: the job exchanges its GitHub OIDC token for a
+      # 15-minute Marketplace credential, so there is no PAT to rotate. The
+      # policy (publisher haddy18, repo Haddy18/inline-git-diff, workflow
+      # release.yml) lives in the Marketplace publisher page; a 401 there
+      # means the policy or the `id-token: write` permission is missing.
       - name: Publish to the Visual Studio Marketplace
-        if: env.VSCE_PAT != ''
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
         run: |-
           set -euo pipefail
-          npx --yes @vscode/vsce@latest publish --packagePath dist/vscode/*.vsix --skip-duplicate -p "$VSCE_PAT"
+          npx --yes @vscode/vsce@latest publish --packagePath dist/vscode/*.vsix --skip-duplicate --oidc
 
       # A bump goes to the stores with a tag:
       #   npm version patch -m "v%s" && git push --follow-tags
-      # Each store is skipped when its secret is missing or the version is
-      # already there (`--skip-duplicate`), so re-running is safe.
+      # Both stores skip a version that is already there
+      # (`--skip-duplicate`), so re-running is safe. Locally, vsce still takes
+      # `-p <PAT>` (or `VSCE_PAT`); in CI the OIDC exchange above replaces it.
